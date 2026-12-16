@@ -1,0 +1,38 @@
+# VASP inputs that must not be shared (licensed)
+POTCAR*
+
+# Large VASP outputs
+CHGCAR*
+CHG
+AECCAR*
+WAVECAR
+WAVEDER
+LOCPOT
+ELFCAR
+PARCHG*
+PROCAR
+DOSCAR
+EIGENVAL
+OUTCAR
+OSZICAR
+XDATCAR
+IBZKPT
+PCDAT
+REPORT
+vasprun.xml
+vaspout.h5
+
+# Bader / analysis outputs
+ACF.dat
+AVF.dat
+BCF.dat
+Bv*.dat
+CHARGE_ANALYSIS.txt
+CHGDIFF.vasp
+delta_rho_z.*
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
