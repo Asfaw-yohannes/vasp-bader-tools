@@ -6,7 +6,7 @@ Small Python scripts for charge analysis of VASP calculations:
 |---|---|
 | `scripts/bader_execute.py` | Runs the full Bader workflow (`chgsum.pl` → `bader` → analysis) and sums the charge of chosen atom groups, e.g. an adsorbed molecule |
 | `scripts/bader_analysis.py` | Turns `ACF.dat` into a per-atom table of Bader charges (`CHARGE_ANALYSIS.txt`) |
-| `scripts/charge_difference.py` | Charge density difference Δρ = ρ(complex) − ρ(slab) − ρ(adsorbate): writes a VESTA-ready file and a planar-averaged Δρ(z) plot with cumulative charge transfer |
+| `scripts/charge_difference.py` | Charge density difference $\Delta\rho$ between an adsorption complex and its fragments: writes a VESTA-ready file and a planar-averaged $\Delta\bar{\rho}(z)$ plot with cumulative charge transfer |
 
 ## Requirements
 
@@ -55,10 +55,18 @@ python bader_analysis.py --poscar CONTCAR
 |---|---|
 | `index` | atom index, **starting at 0**, in POSCAR order |
 | `Z` | atomic number |
-| `frozen` | core electrons frozen in the PAW potential (Z − ZVAL) |
-| `valence` | valence electrons in the POTCAR (ZVAL) |
-| `Bader_valence` | electrons assigned to the atom by Bader |
-| `Bader_charge` | net charge = ZVAL − Bader_valence (positive: electrons lost, negative: electrons gained) |
+| `frozen` | core electrons frozen in the PAW potential, $Z_i - Z_i^{\mathrm{val}}$ |
+| `valence` | valence electrons in the POTCAR, $Z_i^{\mathrm{val}}$ (ZVAL) |
+| `Bader_valence` | electrons assigned to the atom by Bader, $N_i^{\mathrm{Bader}}$ |
+| `Bader_charge` | net charge $q_i$ (see below) |
+
+The net Bader charge of atom $i$ is
+
+$$
+q_i = Z_i - \left(Z_i - Z_i^{\mathrm{val}}\right) - N_i^{\mathrm{Bader}} = Z_i^{\mathrm{val}} - N_i^{\mathrm{Bader}}
+$$
+
+so $q_i > 0$ means the atom has lost electrons and $q_i < 0$ that it has gained electrons. The charge of a group of atoms (e.g. an adsorbed molecule) is $Q = \sum_{i \in \mathrm{group}} q_i$.
 
 Valence electrons are read from the `POTCAR` in the calculation folder, so variants such as `Cu_pv` or `O_s` are handled correctly.
 
@@ -74,10 +82,32 @@ Run three static calculations with `LCHARG = .TRUE.`, all in the **same cell** w
 python charge_difference.py complex/CHGCAR slab/CHGCAR adsorbate/CHGCAR
 ```
 
+**Definitions**
+
+The charge density difference is
+
+$$
+\Delta\rho(\mathbf{r}) = \rho_{\mathrm{complex}}(\mathbf{r}) - \rho_{\mathrm{slab}}(\mathbf{r}) - \rho_{\mathrm{adsorbate}}(\mathbf{r})
+$$
+
+Its planar average along the surface normal $z$ (integrated over the $x$–$y$ plane of the cell, in e/Å) is
+
+$$
+\Delta\bar{\rho}(z) = \iint_{A} \Delta\rho(x, y, z) \, \mathrm{d}x \, \mathrm{d}y
+$$
+
+and the cumulative charge (in e) is
+
+$$
+\Delta q(z) = \int_{0}^{z} \Delta\bar{\rho}(z') \, \mathrm{d}z'
+$$
+
+$\Delta q(z)$ is the net charge gained ($>0$) or lost ($<0$) by everything below height $z$. Because charge is conserved, $\Delta q$ returns to zero at the top of the cell, and its minimum near the slab–adsorbate interface estimates the net charge transferred to the adsorbate.
+
 **Outputs**
 
-- `CHGDIFF.vasp` — Δρ in CHGCAR format. Open in VESTA and show isosurfaces (typical level 0.002–0.005 e/Å³; yellow = accumulation, cyan = depletion).
-- `delta_rho_z.png` / `.dat` — planar-averaged Δρ(z) (integrated over the x–y plane, e/Å) and cumulative charge Δq(z) = ∫₀ᶻ Δρ dz′ (e). The minimum of Δq near the slab–adsorbate interface estimates the net charge transferred.
+- `CHGDIFF.vasp` — $\Delta\rho$ in CHGCAR format. Open in VESTA and show isosurfaces (typical level 0.002–0.005 e/Å³; yellow = accumulation, cyan = depletion).
+- `delta_rho_z.png` / `delta_rho_z.dat` — $\Delta\bar{\rho}(z)$ (shaded) and $\Delta q(z)$ (black line).
 
 Use `CHGCAR` (valence density), not `CHGCAR_sum`, for the difference.
 
